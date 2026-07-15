@@ -589,6 +589,13 @@ function jumpToFloor(i){
   render();
 }
 
+function rereadLore(i){
+  state.current = i;
+  state.stage = 'lore';
+  state.qIndex = 0;
+  render();
+}
+
 function renderFloor(){
   const el = document.getElementById('floorEl');
   if(state.stage === 'end'){ renderFinal(el); return; }
@@ -654,7 +661,7 @@ function renderFloor(){
       ${state.current < FLOORS.length-1
         ? `<button class="btn" onclick="goNextFloor()">→ NÄCHSTE KAMMER</button>`
         : `<button class="btn" onclick="openCore()">✦ DEN DATENKERN ÖFFNEN</button>`}
-      ${!alreadyCleared ? '' : `<button class="btn secondary" onclick="jumpToFloor(${state.current})" style="margin-left:8px">↻ NOCHMAL LESEN</button>`}
+      ${!alreadyCleared ? '' : `<button class="btn secondary" onclick="rereadLore(${state.current})" style="margin-left:8px">↻ NOCHMAL LESEN</button>`}
     `;
   }
 }
