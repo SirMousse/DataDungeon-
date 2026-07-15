@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DATA-DUNGEON · Die Cube-Katakomben</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+  :root{
+    --bg-dark:#120c1a;
+    --bg-panel:#1c1428;
+    --bg-panel-2:#231a34;
+    --stone:#2c2140;
+    --teal:#2be8d8;
+    --teal-dim:#1a9b91;
+    --amber:#ffb454;
+    --red:#ff5470;
+    --purple:#a78bfa;
+    --gold:#ffd76b;
+    --text:#e9e6f2;
+    --text-dim:#9a90b3;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; background:
+      radial-gradient(circle at 20% 0%, #241a38 0%, transparent 45%),
+      radial-gradient(circle at 85% 90%, #201432 0%, transparent 40%),
+      repeating-linear-gradient(0deg, var(--bg-dark) 0 2px, #150e1f 2px 4px),
+      var(--bg-dark);
+    color:var(--text);
+    font-family:'VT323', monospace;
+    font-size:19px;
+    padding:14px;
+  }
+  h1,h2,h3,.pixel{ font-family:'Press Start 2P', monospace; }
+
+  .wrap{ max-width:1180px; margin:0 auto; }
+
+  /* ── TOPBAR ─────────────────────────── */
+  .topbar{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    flex-wrap:wrap;
+    background:var(--bg-panel);
+    border:3px solid var(--teal);
+    box-shadow:0 0 0 3px var(--bg-dark), 0 0 0 6px var(--teal-dim);
+    padding:10px 16px; margin-bottom:14px;
+  }
+  .title-block h1{ font-size:13px; color:var(--gold); margin:0 0 4px 0; letter-spacing:1px; }
+  .title-block .sub{ font-size:15px; color:var(--text-dim); }
+  .stats{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .stat{ display:flex; flex-direction:column; align-items:flex-start; min-width:110px; }
+  .stat .label{ font-family:'Press Start 2P'; font-size:8px; color:var(--text-dim); margin-bottom:3px; }
+  .hpbar{ width:130px; height:14px; background:#3a1a24; border:2px solid var(--red); position:relative; overflow:hidden; }
+  .hpbar-fill{ height:100%; background:linear-gradient(90deg,#ff5470,#ff8a9c); transition:width .4s ease; }
+  .xp{ font-size:18px; color:var(--gold); }
+  .codex-btn{
+    font-family:'Press Start 2P'; font-size:9px; background:var(--purple); color:#1c1428;
+    border:none; padding:9px 12px; cursor:pointer; box-shadow:3px 3px 0 #4c2e8f;
+  }
+  .codex-btn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 #4c2e8f; }
+
+  /* ── LAYOUT ─────────────────────────── */
+  .main-layout{ display:grid; grid-template-columns:220px 1fr; gap:14px; }
+  @media (max-width:820px){ .main-layout{ grid-template-columns:1fr; } }
+
+  /* ── MAP ────────────────────────────── */
+  .map-panel{
+    background:var(--bg-panel); border:3px solid var(--teal-dim);
+    box-shadow:0 0 0 3px var(--bg-dark);
+    padding:10px; height:fit-content;
+  }
+  .map-title{ font-family:'Press Start 2P'; font-size:9px; color:var(--teal); margin-bottom:10px; }
+  .map-node{
+    display:flex; align-items:center; gap:8px; padding:7px 6px; margin-bottom:2px;
+    border-left:3px solid transparent; cursor:default; font-size:15px; color:var(--text-dim);
+    position:relative;
+  }
+  .map-node.locked .sym{ color:#4a4160; }
+  .map-node.current{ border-left:3px solid var(--amber); color:var(--gold); background:#2a1f3d; cursor:pointer; }
+  .map-node.cleared{ color:var(--teal); cursor:pointer; }
+  .map-node.cleared:hover, .map-node.current:hover{ background:#2a1f3d; }
+  .map-node .sym{ width:16px; text-align:center; }
+  .map-node .prog{ font-size:11px; color:var(--text-dim); margin-left:auto; }
+  .map-connector{ width:2px; height:8px; background:#3a3050; margin-left:13px; }
+
+  /* ── FLOOR PANEL ────────────────────── */
+  .floor-panel{
+    background:var(--bg-panel); border:3px solid var(--teal);
+    box-shadow:0 0 0 3px var(--bg-dark), 0 0 0 6px var(--teal-dim);
+    padding:20px 24px; min-height:420px;
+  }
+  .floor-header{ display:flex; align-items:center; gap:14px; margin-bottom:6px; }
+  .guardian-icon{
+    width:52px; height:52px; min-width:52px; background:var(--stone);
+    border:2px solid var(--amber); display:flex; align-items:center; justify-content:center;
+    font-size:26px; color:var(--amber);
+  }
+  .floor-header h2{ font-size:14px; color:var(--gold); margin:0 0 4px 0; }
+  .floor-header .guardian-name{ font-size:16px; color:var(--purple); }
+
+  .lore-box{
+    background:var(--bg-panel-2); border:2px solid var(--stone); border-left:4px solid var(--teal);
+    padding:14px 16px; margin:14px 0; font-size:19px; line-height:1.55;
+  }
+  .lore-box p{ margin:0 0 10px 0; }
+  .lore-box p:last-child{ margin-bottom:0; }
+  .lore-box strong{ color:var(--teal); }
+  .lore-box .term{ color:var(--gold); font-weight:bold; }
+
+  .ihk-hint{
+    background:#241b3a; border:2px dashed var(--purple); padding:12px 16px; margin:14px 0;
+  }
+  .ihk-hint .ihk-label{ font-family:'Press Start 2P'; font-size:9px; color:var(--purple); margin-bottom:8px; }
+  .ihk-hint ul{ margin:0; padding-left:20px; }
+  .ihk-hint li{ font-size:17px; color:var(--text); line-height:1.5; margin-bottom:5px; }
+  .ihk-hint li::marker{ color:var(--purple); }
+
+  .rules-note{ font-size:15px; color:var(--text-dim); margin:8px 0 0 0; }
+
+  .btn{
+    font-family:'Press Start 2P'; font-size:10px; background:var(--teal); color:#0c1a1a;
+    border:none; padding:11px 16px; cursor:pointer; box-shadow:3px 3px 0 var(--teal-dim);
+    margin-top:8px;
+  }
+  .btn:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 var(--teal-dim); }
+  .btn.secondary{ background:var(--purple); box-shadow:3px 3px 0 #4c2e8f; color:#1c1428; }
+  .btn.warn{ background:var(--red); box-shadow:3px 3px 0 #8f2e3f; color:#1c1428; }
+
+  /* ── QUIZ ───────────────────────────── */
+  .quiz-progress{ font-size:15px; color:var(--text-dim); margin-bottom:8px; }
+  .quiz-progress .must{ color:var(--amber); }
+  .quiz-q{ font-size:20px; color:var(--text); margin-bottom:12px; line-height:1.4; }
+  .opt-list{ display:flex; flex-direction:column; gap:8px; }
+  .opt{
+    text-align:left; background:var(--bg-panel-2); border:2px solid var(--stone); color:var(--text);
+    padding:10px 14px; font-family:'VT323'; font-size:18px; cursor:pointer;
+  }
+  .opt:hover:not(:disabled){ border-color:var(--teal); }
+  .opt:disabled{ cursor:default; }
+  .opt.correct{ border-color:#39d98a; background:#12351f; color:#8ff5bf; }
+  .opt.wrong{ border-color:var(--red); background:#3a1420; color:#ff9caa; }
+  .opt.dim{ opacity:.45; }
+  .explain{ margin-top:12px; padding:10px 14px; background:var(--bg-panel-2); border-left:4px solid var(--purple); font-size:17px; line-height:1.5; }
+
+  .shake{ animation:shake .35s; }
+  @keyframes shake{ 10%,90%{transform:translateX(-2px);} 20%,80%{transform:translateX(3px);} 30%,50%,70%{transform:translateX(-5px);} 40%,60%{transform:translateX(5px);} }
+
+  /* ── PASSWORD / DOOR ────────────────── */
+  .rune-box{
+    text-align:center; padding:20px; background:var(--bg-panel-2); border:2px dashed var(--gold); margin:16px 0;
+  }
+  .rune-box .rune-label{ font-family:'Press Start 2P'; font-size:9px; color:var(--text-dim); margin-bottom:10px; }
+  .rune-word{ font-family:'Press Start 2P'; font-size:20px; color:var(--gold); letter-spacing:4px; }
+
+  .inventory{ display:flex; gap:6px; flex-wrap:wrap; }
+  .rune-chip{
+    font-family:'Press Start 2P'; font-size:8px; background:var(--stone); color:var(--gold);
+    border:1px solid var(--gold); padding:5px 7px;
+  }
+
+  /* ── CODEX MODAL ────────────────────── */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(8,5,14,.85); display:none;
+    align-items:center; justify-content:center; z-index:50; padding:20px;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal{
+    background:var(--bg-panel); border:3px solid var(--purple);
+    box-shadow:0 0 0 3px var(--bg-dark), 0 0 0 6px #4c2e8f;
+    max-width:760px; width:100%; max-height:82vh; overflow-y:auto; padding:20px 24px;
+  }
+  .modal h2{ font-size:13px; color:var(--purple); margin-top:0; }
+  .codex-entry{ border-bottom:1px solid var(--stone); padding:10px 0; }
+  .codex-entry:last-child{ border-bottom:none; }
+  .codex-entry .ce-title{ color:var(--gold); font-size:18px; margin-bottom:3px; }
+  .codex-entry .ce-text{ font-size:17px; color:var(--text-dim); line-height:1.5; }
+  .modal-close{ float:right; }
+
+  /* ── FINAL SCENE ────────────────────── */
+  .final-table{ width:100%; border-collapse:collapse; margin:14px 0; font-size:16px; }
+  .final-table th{ background:var(--stone); color:var(--gold); text-align:left; padding:6px 8px; font-family:'Press Start 2P'; font-size:8px; }
+  .final-table td{ padding:6px 8px; border-bottom:1px solid var(--stone); }
+  .score-big{ font-family:'Press Start 2P'; font-size:22px; color:var(--gold); text-align:center; margin:14px 0; }
+
+  .footer-note{ text-align:center; color:var(--text-dim); font-size:14px; margin-top:16px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="title-block">
+      <h1>DATA-DUNGEON</h1>
+      <div class="sub">Die Cube-Katakomben · IHK FIAE 8.2.3 · DWH · ETL · OLAP · BI</div>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="label">HP</div>
+        <div class="hpbar"><div class="hpbar-fill" id="hpFill" style="width:100%"></div></div>
+      </div>
+      <div class="stat">
+        <div class="label">XP</div>
+        <div class="xp" id="xpVal">0</div>
+      </div>
+      <div class="stat">
+        <div class="label">RUNEN</div>
+        <div class="inventory" id="inventoryEl"></div>
+      </div>
+      <button class="codex-btn" id="codexBtn">📜 CODEX</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <aside class="map-panel">
+      <div class="map-title">KATAKOMBEN-KARTE</div>
+      <div id="mapEl"></div>
+    </aside>
+    <section class="floor-panel" id="floorEl"></section>
+  </div>
+
+  <div class="footer-note">GFN · IHK FIAE Selbstlern-Quest · Modul 8.2.3 · Jede Kammer muss vollständig fehlerfrei gelöst werden · Fortschritt wird automatisch gespeichert</div>
+</div>
+
+<div class="modal-overlay" id="codexOverlay">
+  <div class="modal">
+    <button class="btn secondary modal-close" id="codexCloseBtn">SCHLIESSEN</button>
+    <h2>DER CODEX</h2>
+    <div id="codexList"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATEN: 8 Kammern der Katakomben
+// ═══════════════════════════════════════════════════════════
+const FLOORS = [
+{
+  id:0, name:"Kammer der Heterogenität", guardian:"Der Vielgestaltige", sym:"◆",
+  codexTitle:"Heterogenität von Datenquellen",
+  codexText:"Unterschiedlichkeit von Datenquellen bzgl. Struktur, Format, Syntax, Semantik und System. Hauptgrund, warum Daten nicht einfach zusammengeführt werden können. Typische heterogene Quellen: ERP, CRM, Excel, Web-APIs, Sensordaten, Legacy-Systeme, Social Media, E-Mail-Systeme.",
+  ihkHints:[
+    "Was versteht man unter Heterogenität von Datenquellen? Nennen Sie drei Arten.",
+    "Was ist der Unterschied zwischen semantischer und syntaktischer Heterogenität?",
+    "Nennen Sie typische heterogene Datenquellen in einem Unternehmen."
+  ],
+  lore:`
+    <p>Nebel wallt durch den ersten Gang der Katakomben. Aus dem Dunkel schält sich eine Kreatur mit tausend wechselnden Gesichtern &ndash; <strong>Der Vielgestaltige</strong>.</p>
+    <p>&bdquo;Ich bin die <span class="term">Heterogenität</span>&ldquo;, zischt er. &bdquo;Die Unterschiedlichkeit deiner Datenquellen. In jedem Unternehmen türmen sich Daten aus ERP, CRM, Excel, Web-APIs, Sensoren und Legacy-Systemen &ndash; und sie alle sprechen verschiedene Sprachen.&ldquo;</p>
+    <p>Fünf Erscheinungsformen kennt der Vielgestaltige:</p>
+    <p><span class="term">Strukturell</span> &ndash; verschiedene Datenmodelle (relationale DB, JSON, Tabelle)<br>
+    <span class="term">Format</span> &ndash; verschiedene Speicherformate (CSV, XML, JSON, PDF, XLSX)<br>
+    <span class="term">Syntax</span> &ndash; gleiche Daten, andere Schreibweise (01.01.2024 ↔ 2024-01-01)<br>
+    <span class="term">Semantisch</span> &ndash; gleicher Begriff, andere Bedeutung (&bdquo;Umsatz&ldquo; im Vertrieb ≠ &bdquo;Umsatz&ldquo; im Controlling)<br>
+    <span class="term">Systeme</span> &ndash; verschiedene Datenbanksysteme (Oracle ↔ MySQL ↔ MongoDB ↔ SAP)</p>
+    <p>Typische heterogene Quellen im Unternehmen: ERP-System, CRM-System, Excel-Dateien, Web-APIs, Sensordaten, Legacy-Systeme, Social Media, E-Mail-Systeme. Nur wer die Erscheinungsformen unterscheiden kann, darf tiefer in den Dungeon vordringen.</p>`,
+  questions:[
+    {q:"Zwei Systeme speichern denselben Tag als „01.01.2024“ und „2024-01-01“. Welche Art der Heterogenität liegt vor?",
+     opts:["Strukturelle Heterogenität","Format-Heterogenität","Syntaktische Heterogenität","Semantische Heterogenität"], correct:2,
+     explain:"Gleiche Daten, unterschiedliche Schreibweise → syntaktische Heterogenität."},
+    {q:"Die Vertriebsabteilung meint mit „Umsatz“ den Bruttoumsatz, das Controlling den Nettoumsatz. Welche Heterogenitätsart?",
+     opts:["Format-Heterogenität","System-Heterogenität","Strukturelle Heterogenität","Semantische Heterogenität"], correct:3,
+     explain:"Gleicher Begriff, unterschiedliche Bedeutung → semantische Heterogenität."},
+    {q:"Ein ERP-System speichert Daten relational, eine REST-API liefert JSON. Welche Heterogenitätsart?",
+     opts:["Strukturelle Heterogenität","Syntaktische Heterogenität","System-Heterogenität","Semantische Heterogenität"], correct:0,
+     explain:"Unterschiedliche Datenmodelle/-strukturen → strukturelle Heterogenität."},
+    {q:"Was ist laut IHK der Hauptgrund, warum Heterogenität ein echtes Problem für Unternehmen darstellt?",
+     opts:["Daten sind grundsätzlich zu alt","Die Zusammenführung erfordert die Auflösung der Unterschiede in Struktur, Format, Syntax und Semantik","Es gibt zu wenig Speicherplatz","Heterogenität verursacht automatisch Datenschutzverstöße"], correct:1,
+     explain:"Heterogenität verhindert das direkte Zusammenführen – die Unterschiede müssen erst aufgelöst werden, meist durch ETL."}
+  ],
+  password:"HETEROGEN"
+},
+{
+  id:1, name:"Die ETL-Schmiede", guardian:"Meister Transformus", sym:"⚒",
+  codexTitle:"ETL-Prozess (Extract · Transform · Load)",
+  codexText:"Dreistufiger Prozess zur Übernahme von Daten aus heterogenen Quellen in ein Zielsystem. Extract: Rohdaten lesen, in Staging-Bereich ablegen. Transform: bereinigen, vereinheitlichen, anreichern, aggregieren, mappen (aufwändigster Schritt). Load: ins Zielsystem laden (Full Load = komplett, Incremental Load = nur Änderungen).",
+  ihkHints:[
+    "Erläutern Sie die drei Schritte des ETL-Prozesses.",
+    "Was ist der Unterschied zwischen Full Load und Incremental Load?",
+    "Beschreiben Sie den Transform-Schritt des ETL-Prozesses im Detail."
+  ],
+  lore:`
+    <p>Glühende Öfen erhellen die Schmiede. <strong>Meister Transformus</strong> hämmert unermüdlich rohe Datenklumpen zu brauchbarem Material.</p>
+    <p>&bdquo;<span class="term">ETL</span> ist mein Handwerk&ldquo;, dröhnt er. &bdquo;Ein dreistufiger Prozess, um Daten aus heterogenen Quellen in ein Zielsystem wie das Data Warehouse zu überführen.&ldquo;</p>
+    <p><span class="term">Extract</span> &ndash; Verbindung zum Quellsystem herstellen, Rohdaten im Rohformat auslesen (vollständig oder als Delta), in einen Staging-Bereich (Zwischenspeicher) ablegen &ndash; ohne die Quelle zu verändern.</p>
+    <p><span class="term">Transform</span> &ndash; der aufwändigste Schritt: Datenbereinigung (Fehler, Duplikate entfernen), Format-Standardisierung (Datum → ISO 8601), Datenanreicherung (fehlende Werte ergänzen), Aggregation (Summen, Durchschnitte), Mapping (Felder aus A → Felder in B übersetzen).</p>
+    <p><span class="term">Load</span> &ndash; die transformierten Daten wandern ins Zielsystem. <span class="term">Full Load</span> übernimmt alles komplett (einmalig/selten), <span class="term">Incremental Load</span> lädt nur die Änderungen seit dem letzten Lauf (Delta).</p>`,
+  questions:[
+    {q:"Welcher der drei ETL-Schritte gilt als der aufwändigste?",
+     opts:["Extract","Transform","Load","Alle drei sind gleich aufwändig"], correct:1,
+     explain:"Transform umfasst Bereinigung, Vereinheitlichung, Anreicherung, Aggregation und Mapping – der komplexeste Schritt."},
+    {q:"Bei einem ETL-Lauf werden nur die seit dem letzten Durchlauf geänderten Daten übertragen. Wie nennt man das?",
+     opts:["Full Load","Incremental Load (Delta Load)","Bulk Load","Staging Load"], correct:1,
+     explain:"Incremental/Delta Load überträgt nur Änderungen und spart dadurch Zeit und Ressourcen gegenüber dem Full Load."},
+    {q:"In welchem Schritt werden Daten aus den Quellsystemen unverändert ausgelesen?",
+     opts:["Extract","Transform","Load","Mapping"], correct:0,
+     explain:"Extract liest Rohdaten aus heterogenen Quellsystemen, ohne diese zu verändern."},
+    {q:"Was passiert konkret im Extract-Schritt, bevor Daten transformiert werden?",
+     opts:["Verbindung zum Quellsystem herstellen, Rohdaten auslesen und in einen Staging-Bereich ablegen","Direkt ins Data Warehouse schreiben","Duplikate entfernen und aggregieren","Dashboards und Reports erzeugen"], correct:0,
+     explain:"Extract besteht aus Verbindungsaufbau, Rohdatenauslese und Zwischenspeicherung im Staging-Bereich."}
+  ],
+  password:"TRANSFORM"
+},
+{
+  id:2, name:"Das DWH-Gewölbe", guardian:"Inmon der Alte", sym:"▣",
+  codexTitle:"Data Warehouse (DWH) nach Inmon",
+  codexText:"Physische, zentrale Sammlung historisierter, bereinigter Daten aus mehreren Quellsystemen. 4 Eigenschaften nach Inmon: themenorientiert, integriert, nicht-volatil, zeitbezogen. Data Mart = thematischer Teildatenbestand. ODS = Zwischenspeicher für aktuelle operative Daten.",
+  ihkHints:[
+    "Was ist ein Data Warehouse? Nennen Sie die vier Eigenschaften nach Inmon.",
+    "Was ist der Unterschied zwischen Data Warehouse und Data Mart?",
+    "Was ist ein ODS (Operational Data Store)?"
+  ],
+  lore:`
+    <p>Ein uraltes Gewölbe voller Regale, jedes Regal ein Thema, jedes Buch ein historisierter Datensatz. Hier residiert <strong>Inmon der Alte</strong>, Erschaffer des Data Warehouse.</p>
+    <p>&bdquo;Ein <span class="term">Data Warehouse</span> ist eine physische, zentrale Sammlung von Daten aus verschiedenen Quellsystemen &ndash; historisiert und bereinigt, bereit für Analyse.&ldquo; Er zitiert sich selbst: <em>„subject-oriented, integrated, non-volatile and time-variant“ (1990)</em>.</p>
+    <p>Vier Eigenschaften nennt er unverrückbar:</p>
+    <p><span class="term">Themenorientiert</span> &ndash; nach Thema organisiert (Kunde, Produkt)<br>
+    <span class="term">Integriert</span> &ndash; alle Quellen vereinheitlicht zusammengeführt<br>
+    <span class="term">Nicht-volatil</span> &ndash; einmal geladen, nicht überschrieben<br>
+    <span class="term">Zeitbezogen</span> &ndash; historische Daten, immer mit Zeitstempel</p>
+    <p>Ein <span class="term">Data Mart</span> ist ein thematischer Teildatenbestand eines DWH für einen Bereich (Vertrieb, Controlling, HR) &ndash; das DWH gehört allen, der Data Mart einer Abteilung. Der <span class="term">ODS (Operational Data Store)</span> ist ein Zwischenspeicher für aktuelle, nicht-historisierte Daten &ndash; die Brücke zwischen OLTP und DWH.</p>`,
+  questions:[
+    {q:"Welche der folgenden ist KEINE der 4 Eigenschaften eines DWH nach Inmon?",
+     opts:["Themenorientiert","Integriert","Redundant","Zeitbezogen"], correct:2,
+     explain:"Die 4 Eigenschaften sind themenorientiert, integriert, nicht-volatil und zeitbezogen – nicht redundant."},
+    {q:"Was ist ein Data Mart?",
+     opts:["Ein komplettes DWH für das ganze Unternehmen","Ein thematischer Teildatenbestand eines DWH für einen Bereich","Ein Zwischenspeicher vor dem DWH","Eine OLAP-Operation"], correct:1,
+     explain:"Ein Data Mart ist ein thematisch begrenzter Teildatenbestand eines DWH, z. B. nur für den Vertrieb."},
+    {q:"Wofür steht ODS?",
+     opts:["Online Data Storage","Operational Data Store","Optimized Data Schema","Object Data Structure"], correct:1,
+     explain:"ODS = Operational Data Store, Zwischenspeicher für aktuelle operative Daten, Brücke zwischen OLTP und DWH."},
+    {q:"Warum ist „nicht-volatil“ eine wichtige Eigenschaft des DWH?",
+     opts:["Damit Analysen auf einem stabilen, unveränderlichen historischen Datenbestand beruhen","Damit Daten schneller gelöscht werden können","Damit weniger Speicherplatz benötigt wird","Damit OLTP-Systeme dadurch schneller werden"], correct:0,
+     explain:"Einmal geladene Daten werden nicht überschrieben – so bleiben historische Analysen konsistent und nachvollziehbar."}
+  ],
+  password:"INMON"
+},
+{
+  id:3, name:"Der Zwillingsgang", guardian:"OLTP & OLAP, die Zwillingsgeister", sym:"⚡",
+  codexTitle:"OLTP vs. OLAP",
+  codexText:"OLTP (OLD): operative Transaktionssysteme, viele kleine häufige Schreibzugriffe, aktuelle Daten, 3NF. OLAP: analytische Systeme, große Datenmengen pro Anfrage, seltener, historische Daten, Star/Snowflake-Schema, optimiert für Lesezugriffe/Aggregationen, Abfragetypen: Drill-Down, Roll-Up, Slice, Dice, Pivot.",
+  ihkHints:[
+    "Was ist der Unterschied zwischen OLTP und OLAP? (OLD vs. OLAP)",
+    "Nennen Sie je drei Unterscheidungsmerkmale zwischen OLTP und OLAP.",
+    "Welche Abfragetypen sind typisch für OLAP-Systeme?"
+  ],
+  lore:`
+    <p>Zwei spiegelbildliche Geister versperren den Gang. Der eine hastig und geschäftig, der andere ruhig und weitblickend.</p>
+    <p>&bdquo;Ich bin <span class="term">OLTP</span>&ldquo;, sagt der Hastige, &bdquo;Online Transaction Processing &ndash; das Tagesgeschäft. Ich verarbeite viele kleine Transaktionen: Insert, Update, Delete, Select. Wenige Datensätze pro Anfrage, dafür sehr häufig, in Echtzeit. Meine Daten sind aktuell, mein Schema ist normalisiert (3NF).&ldquo;</p>
+    <p>&bdquo;Und ich bin <span class="term">OLAP</span>&ldquo;, sagt der Ruhige, &bdquo;Online Analytical Processing &ndash; die Analyse. Ich verarbeite große Datenmengen pro Anfrage, dafür seltener und periodisch. Meine Daten sind historisch, oft über Jahre. Mein Schema ist denormalisiert &ndash; Star- oder Snowflake-Schema, optimiert für Lesezugriffe und Aggregationen. Meine Abfragetypen: Drill-Down, Roll-Up, Slice, Dice, Pivot.&ldquo;</p>
+    <p>Merksatz: <strong>OLTP arbeitet mit wenigen Datensätzen pro Anfrage, dafür sehr häufig. OLAP verarbeitet große Datenmengen pro Anfrage, dafür seltener und analytisch.</strong></p>`,
+  questions:[
+    {q:"Ein Kunde bucht im Onlineshop eine Bestellung. Welches System verarbeitet das typischerweise?",
+     opts:["OLTP","OLAP","ETL-System","Data Mining"], correct:0,
+     explain:"Bestellungen buchen ist eine transaktionale Einzeloperation im Tagesgeschäft → OLTP."},
+    {q:"Ein Analyst wertet den Umsatz nach Region, Produkt und Quartal gleichzeitig aus. Welches System?",
+     opts:["OLTP","OLAP","ODS","CRM"], correct:1,
+     explain:"Mehrdimensionale Analyse großer Datenmengen ist die Domäne von OLAP."},
+    {q:"Welches Schema ist typisch für OLTP-Datenbanken?",
+     opts:["Star-Schema","Snowflake-Schema","3NF, normalisiert","Hypercube"], correct:2,
+     explain:"OLTP-Systeme sind auf schnelle Schreibzugriffe optimiert und daher normalisiert (3. Normalform)."},
+    {q:"Welche Abfragetypen sind typisch für OLAP – im Gegensatz zu Standard-SQL bei OLTP?",
+     opts:["Insert, Update, Delete","Drill-Down, Roll-Up, Slice, Dice, Pivot","Nur einfache Select-Anweisungen","CREATE TABLE-Anweisungen"], correct:1,
+     explain:"OLAP nutzt spezialisierte multidimensionale Abfragetypen weit über Standard-SQL hinaus."}
+  ],
+  password:"OLAP"
+},
+{
+  id:4, name:"Der Cube-Sanktum", guardian:"Hüter des Würfels", sym:"◈",
+  codexTitle:"OLAP Cube – Dimensionen & Fakten",
+  codexText:"Logische, mehrdimensionale Darstellung von Daten. Jede Achse = Dimension (Zeit, Region, Produkt), jede Zelle = Fakt/Kennzahl (Umsatz, Menge). Hierarchie = Stufenfolge innerhalb einer Dimension. MOLAP = multidimensional physisch gespeichert, ROLAP = relational mit SQL, HOLAP = Hybrid. Beliebig viele Dimensionen möglich (Hypercube).",
+  ihkHints:[
+    "Was ist ein OLAP Cube? Was sind Dimensionen und Fakten?",
+    "Erklären Sie den Unterschied zwischen MOLAP, ROLAP und HOLAP.",
+    "Was ist eine Hierarchie im OLAP-Kontext? Geben Sie ein Beispiel."
+  ],
+  lore:`
+    <p>Im Zentrum des Sanktums schwebt ein gewaltiger, kristalliner Würfel &ndash; der <strong>Hüter des Würfels</strong> hält Wache über ihn.</p>
+    <p>&bdquo;Dies ist der <span class="term">OLAP Cube</span>&ldquo;, spricht er, &bdquo;die logische, mehrdimensionale Darstellung von Daten. Jede Achse des Würfels ist eine <span class="term">Dimension</span> &ndash; Zeit, Region, Produkt. Jede Zelle enthält einen <span class="term">Fakt</span>, eine Kennzahl wie Umsatz, Menge oder Kosten.&ldquo;</p>
+    <p>&bdquo;Innerhalb einer Dimension gibt es <span class="term">Hierarchien</span> &ndash; Stufenfolgen wie Jahr → Quartal → Monat → Tag. Standard ist die Darstellung mit drei Dimensionen, doch beliebig viele sind möglich &ndash; man nennt das dann einen Hypercube.&ldquo;</p>
+    <p>&bdquo;Drei Architekturvarianten gibt es: <span class="term">MOLAP</span> (Multidimensional OLAP) &ndash; Daten physisch im Würfel gespeichert, schnell. <span class="term">ROLAP</span> (Relational OLAP) &ndash; Daten bleiben in einer relationalen DB, SQL-Anfragen. <span class="term">HOLAP</span> (Hybrid OLAP) &ndash; Kombination aus beidem.&ldquo;</p>`,
+  questions:[
+    {q:"Was ist eine Dimension im OLAP-Würfel?",
+     opts:["Ein Messwert in einer Zelle","Eine Analyseachse wie Zeit, Region oder Produkt","Eine Datenbanktabelle","Ein ETL-Schritt"], correct:1,
+     explain:"Dimensionen sind die Achsen des Würfels, entlang derer analysiert wird."},
+    {q:"Wie werden Daten bei MOLAP gespeichert?",
+     opts:["Relational, mit SQL-Anfragen","Multidimensional, physisch im Würfel","Nur im Arbeitsspeicher, flüchtig","Als CSV-Dateien"], correct:1,
+     explain:"MOLAP = Multidimensional OLAP: Daten liegen physisch mehrdimensional im Würfel vor – schnell, aber speicherintensiv."},
+    {q:"Was ist eine Hierarchie im OLAP-Kontext?",
+     opts:["Eine Rangfolge der Nutzerrechte","Eine Stufenfolge innerhalb einer Dimension, z. B. Jahr → Quartal → Monat → Tag","Die Reihenfolge der ETL-Schritte","Eine Tabelle im Star-Schema"], correct:1,
+     explain:"Hierarchien strukturieren eine Dimension in Stufen, z. B. zeitlich oder geografisch."},
+    {q:"Wie viele Dimensionen kann ein OLAP Cube maximal haben?",
+     opts:["Genau 3","Maximal 4","Beliebig viele (Hypercube)","Genau so viele wie es Fakten gibt"], correct:2,
+     explain:"3 Dimensionen sind die Standarddarstellung, aber technisch sind beliebig viele möglich – man spricht dann von einem Hypercube."}
+  ],
+  password:"DIMENSION"
+},
+{
+  id:5, name:"Halle der fünf Prüfungen", guardian:"Der Würfelwächter (Endgegner der Kammern)", sym:"✦",
+  codexTitle:"Die 5 OLAP-Operationen",
+  codexText:"Drill-Down (verfeinern), Roll-Up (verdichten, Gegenteil), Slice (2D-Scheibe, eine Dimension fixiert), Dice (kleinerer Sub-Cube, mehrere Dimensionen eingeschränkt), Pivot/Rotate (Dimensionen vertauschen, Perspektivwechsel).",
+  ihkHints:[
+    "Nennen Sie die 5 OLAP-Operationen und erläutern Sie Drill-Down und Roll-Up.",
+    "Was ist der Unterschied zwischen Slice und Dice?",
+    "Welche OLAP-Operation würde man nutzen, um Jahresumsätze auf Monatsumsätze aufzubrechen?"
+  ],
+  lore:`
+    <p>Der Würfel selbst erwacht &ndash; unzählige leuchtende Facetten formen sich zum <strong>Würfelwächter</strong>, dem mächtigsten Gegner der Katakomben.</p>
+    <p>&bdquo;Fünf Bewegungen kann ich ausführen, Reisender &ndash; beherrschst du sie alle?&ldquo;</p>
+    <p><span class="term">Drill-Down</span> &ndash; Verfeinern der Analyse, von grob nach fein entlang einer Hierarchie (Jahr → Quartal → Monat → Tag).<br>
+    <span class="term">Roll-Up</span> &ndash; Verdichten/Aggregieren, von fein nach grob (Monat → Quartal → Jahr). Das Gegenteil von Drill-Down.<br>
+    <span class="term">Slice</span> &ndash; Herausschneiden einer zweidimensionalen Scheibe: eine Dimension wird auf einen Wert fixiert (&bdquo;nur Region = Ost&ldquo;).<br>
+    <span class="term">Dice</span> &ndash; Herausschneiden eines kleineren Würfels: mehrere Dimensionen gleichzeitig eingeschränkt (&bdquo;Region ∈ {Ost, West} UND Zeit = Q1&ldquo;).<br>
+    <span class="term">Pivot / Rotate</span> &ndash; Drehen des Würfels, Dimensionen werden vertauscht &ndash; ändert die Perspektive ohne Datenverlust, wie „Tabelle transponieren“ in Excel.</p>
+    <p>Eselsbrücke: <em>„Drehe Ruhig Schnell Den Pivot“</em> &ndash; Drill-Down · Roll-Up · Slice · Dice · Pivot.</p>`,
+  questions:[
+    {q:"Du brichst den Jahresumsatz auf Monatsumsätze herunter. Welche Operation?",
+     opts:["Roll-Up","Drill-Down","Slice","Pivot"], correct:1,
+     explain:"Vom Groben ins Feine navigieren = Drill-Down."},
+    {q:"Du fasst Tagesumsätze zu einem Jahresumsatz zusammen. Welche Operation?",
+     opts:["Drill-Down","Dice","Roll-Up","Slice"], correct:2,
+     explain:"Vom Feinen ins Grobe verdichten = Roll-Up, das Gegenteil von Drill-Down."},
+    {q:"Du schränkst den Würfel auf genau „Region = Ost“ ein und erhältst eine 2D-Scheibe. Welche Operation?",
+     opts:["Dice","Slice","Pivot","Roll-Up"], correct:1,
+     explain:"Eine Dimension auf einen festen Wert einschränken → Slice."},
+    {q:"Du vertauschst in der Darstellung Zeilen und Spalten, ohne Daten zu verlieren. Welche Operation?",
+     opts:["Pivot / Rotate","Drill-Down","Dice","Slice"], correct:0,
+     explain:"Perspektivwechsel durch Vertauschen der Dimensionen = Pivot/Rotate."},
+    {q:"Du schränkst den Würfel auf Region ∈ {Ost, West} UND Zeit = Q1 ein – also mehrere Dimensionen gleichzeitig. Welche Operation?",
+     opts:["Dice","Slice","Pivot","Roll-Up"], correct:0,
+     explain:"Mehrere Dimensionen gleichzeitig eingeschränkt → Dice (ein kleinerer Sub-Cube entsteht)."}
+  ],
+  password:"PIVOT"
+},
+{
+  id:6, name:"Das Schema-Labyrinth", guardian:"Die Zwillingsformen: Stern & Schneeflocke", sym:"✶",
+  codexTitle:"Star-Schema vs. Snowflake-Schema",
+  codexText:"Star-Schema: Faktentabelle + flache, denormalisierte Dimensionstabellen, wenige Joins, schnell, typisch für MOLAP. Snowflake-Schema: Faktentabelle + normalisierte, verzweigte Dimensionstabellen, mehr Joins, langsamer, typisch für ROLAP.",
+  ihkHints:[
+    "Was ist der Unterschied zwischen Star-Schema und Snowflake-Schema?",
+    "Welches Schema ist typisch für MOLAP, welches für ROLAP?"
+  ],
+  lore:`
+    <p>Zwei Gestalten aus Licht kreuzen sich im Labyrinth &ndash; eine strahlt sternförmig nach außen, die andere verästelt sich wie eine Schneeflocke.</p>
+    <p>&bdquo;Ich bin das <span class="term">Star-Schema</span>&ldquo;, sagt der Stern. &bdquo;Meine Faktentabelle steht im Zentrum, umgeben von direkten, flachen, denormalisierten Dimensionstabellen. Wenige Joins, schnelle Abfragen, einfache Wartung. Typisch für MOLAP.&ldquo;</p>
+    <p>&bdquo;Und ich das <span class="term">Snowflake-Schema</span>&ldquo;, ergänzt die Schneeflocke. &bdquo;Meine Dimensionstabellen sind weiter normalisiert und verzweigt &ndash; weniger Redundanz, aber mehr Joins und damit langsamere Abfragen, komplexere Wartung. Typisch für ROLAP.&ldquo;</p>
+    <p>Beide Schemata denormalisieren im Vergleich zu OLTP-Datenbanken &ndash; für schnellere Lesezugriffe im Data Warehouse.</p>`,
+  questions:[
+    {q:"Welches Schema hat eine flache, denormalisierte Dimensionstabelle direkt um die Faktentabelle?",
+     opts:["Snowflake-Schema","Star-Schema","3NF-Schema","Hypercube-Schema"], correct:1,
+     explain:"Das Star-Schema ordnet flache Dimensionstabellen sternförmig um die Faktentabelle an."},
+    {q:"Welches Schema hat normalisierte, verzweigte Dimensionstabellen und ist typisch für ROLAP?",
+     opts:["Star-Schema","Snowflake-Schema","Galaxy-Schema","OLTP-Schema"], correct:1,
+     explain:"Das Snowflake-Schema normalisiert Dimensionstabellen weiter – typisch für ROLAP-Umgebungen."},
+    {q:"Welches Schema bietet in der Regel schnellere Abfragen wegen weniger Joins?",
+     opts:["Snowflake-Schema","Star-Schema","Beide sind gleich schnell","Keines von beiden"], correct:1,
+     explain:"Weniger Joins im Star-Schema bedeuten in der Regel schnellere Abfragen."},
+    {q:"Welches Schema ist typisch für MOLAP-Systeme?",
+     opts:["Star-Schema","Snowflake-Schema","Beide gleich häufig","Keines von beiden"], correct:0,
+     explain:"MOLAP arbeitet mit physisch gespeicherten Würfeln, die meist auf einem flachen Star-Schema beruhen."}
+  ],
+  password:"SCHNEEFLOCKE"
+},
+{
+  id:7, name:"Der Drachenhort", guardian:"Der Integrations-Drache (Endboss)", sym:"▲",
+  codexTitle:"BI-Architektur & Datenintegration",
+  codexText:"BI-Schichten: Datenquellen → ETL → DWH → Datamarts → OLAP → Reporting/Visualisierung. Integrationsansätze: ETL (Kopie, schnell, redundant), Middleware/EAI (Vermittler, flexibel, komplex), Virtualisierung (logische Sicht, keine Redundanz, langsamer), API-basiert (Echtzeit, netzabhängig). Herausforderungen: Heterogenität, Datenqualität, Skalierbarkeit, Latenz, Sicherheit.",
+  ihkHints:[
+    "Welche Schichten hat eine BI-Architektur? Beschreiben Sie den Datenfluss.",
+    "Was ist Middleware und warum wird sie bei der Datenintegration eingesetzt?",
+    "Nennen Sie vier Herausforderungen bei der Integration heterogener Daten.",
+    "Was ist Business Intelligence? Welche Mehrwerte erzeugt ein BI-System?"
+  ],
+  lore:`
+    <p>Am Ende der Katakomben wacht der mächtigste Wächter über den Datenkern: der <strong>Integrations-Drache</strong>, dessen Schuppen aus tausend verbundenen Systemen bestehen.</p>
+    <p>&bdquo;Ich bin die <span class="term">BI-Architektur</span> selbst&ldquo;, donnert er. &bdquo;Fünf Schichten, von unten nach oben: Datenquellen (ERP, CRM, Web, Sensoren) → per ETL → Data Warehouse (zentrales, historisches Lager) → Datamarts (thematische Teilmengen) → OLAP/Analysen (multidimensionale Auswertungen) → Reporting &amp; Visualisierung (Dashboards, KPIs).&ldquo;</p>
+    <p>&bdquo;Doch Daten zusammenzuführen kann auf vier Wegen geschehen: <span class="term">ETL</span> kopiert Daten physisch ins Ziel &ndash; schnelle Abfragen, aber eine Daten-Kopie entsteht. <span class="term">Middleware/EAI</span> vermittelt zwischen Systemen (Message Broker, ESB, API-Gateway) &ndash; flexibel, aber komplex. <span class="term">Virtualisierung</span> bietet eine logische Sicht ohne zu kopieren &ndash; keine Redundanz, aber langsamer. <span class="term">API-basiert</span> nutzt REST/SOAP für Echtzeitzugriff &ndash; immer aktuell, aber netzabhängig.&ldquo;</p>
+    <p>&bdquo;Fünf Herausforderungen begleiten jede Integration: Heterogenität, Datenqualität, Skalierbarkeit, Latenz und Sicherheit. Besiege mich, und der Datenkern öffnet sich dir.&ldquo;</p>`,
+  questions:[
+    {q:"Welche Schicht folgt in der BI-Architektur direkt auf das Data Warehouse?",
+     opts:["Datenquellen","Datamarts","Reporting & Visualisierung","OLAP-Analysen"], correct:1,
+     explain:"Reihenfolge: Datenquellen → ETL → DWH → Datamarts → OLAP → Reporting."},
+    {q:"Welcher Integrationsansatz bietet eine logische Sicht auf Quellen, OHNE Daten zu kopieren?",
+     opts:["ETL","Middleware/EAI","Virtualisierung","API-basiert"], correct:2,
+     explain:"Virtualisierung erzeugt eine logische Sicht auf die Quellen – ohne physische Kopie, dafür langsamer."},
+    {q:"Welcher Ansatz nutzt REST/SOAP für Echtzeitzugriff, ist aber netzabhängig?",
+     opts:["ETL","API-basiert","Virtualisierung","Middleware"], correct:1,
+     explain:"API-basierte Integration liefert Echtzeitdaten über REST/SOAP, benötigt aber eine Netzverbindung."},
+    {q:"Was ist der Hauptnachteil des ETL-Ansatzes bei der Datenintegration?",
+     opts:["Netzabhängigkeit","Es entsteht eine Daten-Kopie (Redundanz)","Hohe Komplexität durch Vermittlerschicht","Grundsätzlich langsame Abfragen"], correct:1,
+     explain:"ETL kopiert Daten physisch ins Zielsystem – das erzeugt Redundanz, ermöglicht aber schnelle Abfragen."},
+    {q:"Welche vier Herausforderungen nennt die IHK typischerweise bei der Integration heterogener Daten (zusätzlich zur Heterogenität selbst)?",
+     opts:["Datenqualität, Skalierbarkeit, Latenz, Sicherheit","Nur die Lizenzkosten der Software","Nur die Anzahl der Nutzer im System","Nur die Bildschirmauflösung der Reports"], correct:0,
+     explain:"Neben der Heterogenität selbst gelten Datenqualität, Skalierbarkeit, Latenz und Sicherheit als zentrale Integrationsherausforderungen."}
+  ],
+  password:"INTEGRATION"
+}
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let state = {
+  current: 0,        // index of active floor
+  stage: 'lore',      // lore | quiz | door | end
+  qIndex: 0,
+  hp: 100,
+  xp: 0,
+  correctCount: 0,
+  totalAnswered: 0,
+  cleared: [],        // indices of cleared floors
+  answeredThisQ: false,
+  currentOrder: []     // shuffled mapping of option positions -> original indices
+};
+
+const STORAGE_KEY = 'data-dungeon-progress-v2';
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+async function saveProgress(){
+  try{
+    if(window.storage){
+      await window.storage.set(STORAGE_KEY, JSON.stringify({
+        current:state.current, cleared:state.cleared, hp:state.hp, xp:state.xp,
+        correctCount:state.correctCount, totalAnswered:state.totalAnswered
+      }), false);
+    }
+  }catch(e){ /* kein Speicherzugriff verfügbar – Fortschritt bleibt nur in dieser Sitzung */ }
+}
+
+async function loadProgress(){
+  try{
+    if(window.storage){
+      const res = await window.storage.get(STORAGE_KEY);
+      if(res && res.value){
+        const d = JSON.parse(res.value);
+        state.current = d.current || 0;
+        state.cleared = d.cleared || [];
+        state.hp = d.hp ?? 100;
+        state.xp = d.xp || 0;
+        state.correctCount = d.correctCount || 0;
+        state.totalAnswered = d.totalAnswered || 0;
+        if(state.cleared.length >= FLOORS.length){ state.stage = 'end'; }
+      }
+    }
+  }catch(e){ /* Start bei Kammer 1 */ }
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════
+function renderTopbar(){
+  document.getElementById('hpFill').style.width = Math.max(0,state.hp) + '%';
+  document.getElementById('xpVal').textContent = state.xp;
+  const inv = document.getElementById('inventoryEl');
+  inv.innerHTML = state.cleared.map(i => `<span class="rune-chip">${FLOORS[i].password}</span>`).join('') || '<span style="color:var(--text-dim);font-size:14px">— noch keine —</span>';
+}
+
+function renderMap(){
+  const mapEl = document.getElementById('mapEl');
+  let html = '';
+  FLOORS.forEach((f, i) => {
+    const isCleared = state.cleared.includes(i);
+    const isCurrent = i === state.current && !isCleared;
+    const isLocked = i > state.current && !isCleared;
+    const cls = isCleared ? 'cleared' : (isCurrent ? 'current' : 'locked');
+    const symbol = isCleared ? '✓' : (isLocked ? '✕' : f.sym);
+    html += `<div class="map-node ${cls}" data-floor="${i}" ${(!isLocked)?`onclick="jumpToFloor(${i})"`:''}>
+      <span class="sym">${symbol}</span><span>${i+1}. ${f.name}</span>
+    </div>`;
+    if(i < FLOORS.length-1) html += `<div class="map-connector"></div>`;
+  });
+  mapEl.innerHTML = html;
+}
+
+function jumpToFloor(i){
+  if(i > state.current && !state.cleared.includes(i)) return;
+  state.current = i;
+  state.stage = state.cleared.includes(i) ? 'door' : 'lore';
+  state.qIndex = 0;
+  render();
+}
+
+function renderFloor(){
+  const el = document.getElementById('floorEl');
+  if(state.stage === 'end'){ renderFinal(el); return; }
+
+  const f = FLOORS[state.current];
+
+  if(state.stage === 'lore'){
+    el.innerHTML = `
+      <div class="floor-header">
+        <div class="guardian-icon">${f.sym}</div>
+        <div>
+          <h2>KAMMER ${state.current+1} · ${f.name.toUpperCase()}</h2>
+          <div class="guardian-name">Wächter: ${f.guardian}</div>
+        </div>
+      </div>
+      <div class="lore-box">${f.lore}</div>
+      <div class="ihk-hint">
+        <div class="ihk-label">◆ IHK-HINWEIS · TYPISCHE PRÜFUNGSFRAGEN</div>
+        <ul>${f.ihkHints.map(h => `<li>${h}</li>`).join('')}</ul>
+      </div>
+      <button class="btn" onclick="startQuiz()">⚔ PRÜFUNG BEGINNEN</button>
+      <div class="rules-note">Regel: Alle ${f.questions.length} Fragen dieser Kammer müssen korrekt beantwortet werden, um die Rune zu erhalten. Bei einer falschen Antwort wird dieselbe Frage erneut gestellt.</div>
+    `;
+    return;
+  }
+
+  if(state.stage === 'quiz'){
+    const q = f.questions[state.qIndex];
+    const order = state.currentOrder;
+    el.innerHTML = `
+      <div class="floor-header">
+        <div class="guardian-icon">${f.sym}</div>
+        <div>
+          <h2>${f.name.toUpperCase()}</h2>
+          <div class="guardian-name">Wächter: ${f.guardian}</div>
+        </div>
+      </div>
+      <div class="quiz-progress">Frage ${state.qIndex+1} / ${f.questions.length} <span class="must">— alle müssen richtig beantwortet werden</span></div>
+      <div class="quiz-q">${q.q}</div>
+      <div class="opt-list" id="optList">
+        ${order.map((origIdx, pos) => `<button class="opt" data-idx="${pos}" onclick="answer(${pos})">${String.fromCharCode(65+pos)}) ${q.opts[origIdx]}</button>`).join('')}
+      </div>
+      <div id="explainBox"></div>
+    `;
+    return;
+  }
+
+  if(state.stage === 'door'){
+    const alreadyCleared = state.cleared.includes(state.current);
+    el.innerHTML = `
+      <div class="floor-header">
+        <div class="guardian-icon">${f.sym}</div>
+        <div>
+          <h2>${f.name.toUpperCase()}</h2>
+          <div class="guardian-name">${f.guardian} ist besiegt!</div>
+        </div>
+      </div>
+      <div class="lore-box"><p>Der Wächter verneigt sich und übergibt dir eine leuchtende Rune. Präge sie dir ein &ndash; sie ist der Schlüssel zur nächsten Kammer.</p></div>
+      <div class="rune-box">
+        <div class="rune-label">DU ERHÄLTST DIE RUNE</div>
+        <div class="rune-word">${f.password}</div>
+      </div>
+      ${state.current < FLOORS.length-1
+        ? `<button class="btn" onclick="goNextFloor()">→ NÄCHSTE KAMMER</button>`
+        : `<button class="btn" onclick="openCore()">✦ DEN DATENKERN ÖFFNEN</button>`}
+      ${!alreadyCleared ? '' : `<button class="btn secondary" onclick="jumpToFloor(${state.current})" style="margin-left:8px">↻ NOCHMAL LESEN</button>`}
+    `;
+  }
+}
+
+function prepareQuestion(){
+  const f = FLOORS[state.current];
+  const q = f.questions[state.qIndex];
+  state.currentOrder = shuffle(q.opts.map((o,i) => i));
+  state.answeredThisQ = false;
+}
+
+function startQuiz(){
+  state.stage = 'quiz';
+  state.qIndex = 0;
+  prepareQuestion();
+  render();
+}
+
+function answer(pos){
+  if(state.answeredThisQ) return;
+  state.answeredThisQ = true;
+  const f = FLOORS[state.current];
+  const q = f.questions[state.qIndex];
+  const order = state.currentOrder;
+  const correctPos = order.indexOf(q.correct);
+  const buttons = document.querySelectorAll('#optList .opt');
+  buttons.forEach((b,i) => {
+    b.disabled = true;
+    if(i === correctPos) b.classList.add('correct');
+    else if(i === pos) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  state.totalAnswered++;
+  const isRight = pos === correctPos;
+  const isLastQ = state.qIndex === f.questions.length - 1;
+  if(isRight){
+    state.xp += 10;
+    state.correctCount++;
+  } else {
+    state.hp = Math.max(0, state.hp - 8);
+    document.getElementById('floorEl').classList.add('shake');
+    setTimeout(()=>document.getElementById('floorEl').classList.remove('shake'), 350);
+  }
+  const btnLabel = isRight ? (isLastQ ? 'WÄCHTER BESIEGT →' : 'WEITER →') : 'NOCHMAL VERSUCHEN ↻';
+  const btnFn = isRight ? 'advanceAfterCorrect()' : 'retryQuestion()';
+  const feedbackText = isRight ? '✓ Richtig! ' : '✕ Nicht ganz — diese Kammer verlangt eine fehlerfreie Antwort. ';
+  document.getElementById('explainBox').innerHTML = `
+    <div class="explain">${feedbackText}${q.explain}</div>
+    <button class="btn ${isRight?'':'warn'}" style="margin-top:12px" onclick="${btnFn}">${btnLabel}</button>
+  `;
+  renderTopbar();
+  saveProgress();
+}
+
+function retryQuestion(){
+  prepareQuestion();
+  render();
+}
+
+function advanceAfterCorrect(){
+  const f = FLOORS[state.current];
+  if(state.qIndex < f.questions.length - 1){
+    state.qIndex++;
+    prepareQuestion();
+    render();
+  } else {
+    if(!state.cleared.includes(state.current)) state.cleared.push(state.current);
+    state.hp = Math.min(100, state.hp + 15);
+    state.stage = 'door';
+    saveProgress();
+    render();
+  }
+}
+
+function goNextFloor(){
+  state.current++;
+  state.stage = 'lore';
+  state.qIndex = 0;
+  saveProgress();
+  render();
+}
+
+function openCore(){
+  state.stage = 'end';
+  saveProgress();
+  render();
+}
+
+function renderFinal(el){
+  const pct = state.totalAnswered ? Math.round(100*state.correctCount/state.totalAnswered) : 0;
+  el.innerHTML = `
+    <div class="floor-header">
+      <div class="guardian-icon">✦</div>
+      <div>
+        <h2>DER DATENKERN ÖFFNET SICH</h2>
+        <div class="guardian-name">Alle 8 Kammern vollständig fehlerfrei bezwungen</div>
+      </div>
+    </div>
+    <div class="lore-box"><p>Das Licht des Datenkerns durchflutet die Katakomben. Du hast die gesamte Kette gemeistert: von der rohen Heterogenität der Quellen über ETL und Data Warehouse bis zum OLAP-Cube, seinen Operationen, den Schemata und der vollständigen BI-Architektur.</p></div>
+    <div class="score-big">${state.correctCount} / ${state.totalAnswered} VERSUCHE RICHTIG (${pct}%) · ${state.xp} XP</div>
+    <table class="final-table">
+      <thead><tr><th>Kammer</th><th>Rune</th><th>Kernbegriff</th></tr></thead>
+      <tbody>
+        ${FLOORS.map(f => `<tr><td>${f.name}</td><td style="color:var(--gold)">${f.password}</td><td>${f.codexTitle}</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <button class="btn secondary" onclick="document.getElementById('codexBtn').click()">📜 VOLLSTÄNDIGEN CODEX ANSEHEN</button>
+    <button class="btn" onclick="resetGame()" style="margin-left:8px">↻ NOCHMAL SPIELEN</button>
+  `;
+}
+
+async function resetGame(){
+  state = { current:0, stage:'lore', qIndex:0, hp:100, xp:0, correctCount:0, totalAnswered:0, cleared:[], answeredThisQ:false, currentOrder:[] };
+  await saveProgress();
+  render();
+}
+
+function renderCodex(){
+  const list = document.getElementById('codexList');
+  list.innerHTML = FLOORS.map((f,i) => {
+    const unlocked = state.cleared.includes(i);
+    return `<div class="codex-entry">
+      <div class="ce-title">${i+1}. ${f.codexTitle} ${unlocked ? '' : '<span style="color:var(--text-dim);font-size:13px">(noch nicht freigeschaltet)</span>'}</div>
+      <div class="ce-text">${unlocked ? f.codexText : 'Besiege den Wächter dieser Kammer, um diesen Eintrag freizuschalten.'}</div>
+    </div>`;
+  }).join('');
+}
+
+function render(){
+  renderTopbar();
+  renderMap();
+  renderFloor();
+}
+
+document.getElementById('codexBtn').addEventListener('click', () => {
+  renderCodex();
+  document.getElementById('codexOverlay').classList.add('open');
+});
+document.getElementById('codexCloseBtn').addEventListener('click', () => {
+  document.getElementById('codexOverlay').classList.remove('open');
+});
+document.getElementById('codexOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'codexOverlay') document.getElementById('codexOverlay').classList.remove('open');
+});
+
+(async function init(){
+  await loadProgress();
+  render();
+})();
+</script>
+</body>
+</html>
